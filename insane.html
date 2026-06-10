@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXISTENCE.EXE — You Are Now Inside The Machine</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --acid: #00FF41;
+    --plasma: #FF0080;
+    --volt: #FFE000;
+    --void: #000005;
+    --ghost: rgba(0,255,65,0.07);
+  }
+
+  html { overflow-x: hidden; background: var(--void); }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--void);
+    color: #fff;
+    cursor: crosshair;
+    overflow-x: hidden;
+  }
+
+  /* ===== CURSOR ===== */
+  #cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--acid);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    mix-blend-mode: screen;
+    transition: width 0.15s, height 0.15s, background 0.15s;
+    box-shadow: 0 0 20px var(--acid), 0 0 60px var(--acid);
+  }
+  #cursor.grow { width: 48px; height: 48px; background: var(--plasma); box-shadow: 0 0 30px var(--plasma), 0 0 80px var(--plasma); }
+
+  /* ===== CANVAS ===== */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed;
+    top: 0; width: 100%; z-index: 100;
+    padding: 1.2rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,255,65,0.15);
+    backdrop-filter: blur(20px);
+    background: rgba(0,0,5,0.7);
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--acid);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  .nav-logo span { color: var(--plasma); animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .nav-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: rgba(0,255,65,0.5);
+    letter-spacing: 0.1em;
+  }
+  .nav-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--acid);
+    letter-spacing: 0.2em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: var(--acid);
+    border-radius: 50%;
+    animation: pulse-anim 1.5s ease-in-out infinite;
+    box-shadow: 0 0 8px var(--acid);
+  }
+  @keyframes pulse-anim {
+    0%,100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.8); opacity: 0.4; }
+  }
+
+  /* ===== HERO ===== */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 8rem 2rem 4rem;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .glitch-title {
+    font-size: clamp(3rem, 12vw, 10rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    position: relative;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .glitch-title::before,
+  .glitch-title::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0; right: 0;
+  }
+  .glitch-title::before {
+    color: var(--plasma);
+    animation: glitch1 3s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+  }
+  .glitch-title::after {
+    color: var(--acid);
+    animation: glitch2 3s infinite;
+    clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+  }
+  @keyframes glitch1 {
+    0%,90%,100% { transform: translate(0); opacity: 0; }
+    91% { transform: translate(-4px,2px); opacity: 1; }
+    93% { transform: translate(4px,-2px); opacity: 1; }
+    95% { transform: translate(0); opacity: 0; }
+  }
+  @keyframes glitch2 {
+    0%,92%,100% { transform: translate(0); opacity: 0; }
+    93% { transform: translate(3px,3px); opacity: 1; }
+    95% { transform: translate(-3px,-1px); opacity: 1; }
+    97% { transform: translate(0); opacity: 0; }
+  }
+
+  .hero-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(0.65rem, 2vw, 1rem);
+    letter-spacing: 0.4em;
+    color: rgba(0,255,65,0.7);
+    text-transform: uppercase;
+    margin: 2rem 0 1rem;
+  }
+
+  .hero-desc {
+    max-width: 600px;
+    font-size: clamp(1rem, 2.5vw, 1.3rem);
+    line-height: 1.7;
+    color: rgba(255,255,255,0.5);
+    margin: 0 auto 3rem;
+  }
+
+  .hero-desc em { color: var(--volt); font-style: normal; }
+
+  .cta-cluster {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    padding: 1rem 2.5rem;
+    background: var(--acid);
+    color: var(--void);
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: crosshair;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 40px var(--acid); }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover::after { transform: translateX(100%); }
+
+  .btn-ghost {
+    padding: 1rem 2.5rem;
+    background: transparent;
+    color: var(--plasma);
+    border: 1px solid var(--plasma);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: crosshair;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn-ghost:hover { background: var(--plasma); color: #fff; box-shadow: 0 0 40px var(--plasma); }
+
+  .scroll-indicator {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    animation: float 2s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-8px)} }
+  .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, rgba(0,255,65,0.6), transparent); }
+
+  /* ===== MARQUEE ===== */
+  .marquee-band {
+    position: relative;
+    z-index: 10;
+    border-top: 1px solid rgba(0,255,65,0.2);
+    border-bottom: 1px solid rgba(0,255,65,0.2);
+    background: rgba(0,255,65,0.04);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0.8rem 0;
+  }
+  .marquee-inner {
+    display: inline-block;
+    animation: marquee 30s linear infinite;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: rgba(0,255,65,0.5);
+    text-transform: uppercase;
+  }
+  @keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+  /* ===== STATS ===== */
+  #stats {
+    position: relative;
+    z-index: 10;
+    padding: 8rem 4rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    background: rgba(0,255,65,0.03);
+  }
+  .stat-card {
+    padding: 3rem 2rem;
+    border: 1px solid rgba(0,255,65,0.08);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    background: rgba(0,0,5,0.8);
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .stat-card:hover::before { transform: scaleX(1); }
+  .stat-card:hover { background: rgba(0,255,65,0.05); }
+  .stat-num {
+    font-size: 4rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #fff 0%, var(--acid) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+  .stat-sub {
+    font-size: 0.85rem;
+    color: rgba(0,255,65,0.5);
+    margin-top: 0.25rem;
+  }
+
+  /* ===== BENTO ===== */
+  #bento {
+    position: relative;
+    z-index: 10;
+    padding: 4rem;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: auto;
+    gap: 2px;
+    background: rgba(0,255,65,0.02);
+  }
+
+  .bento-cell {
+    background: rgba(0,0,5,0.9);
+    border: 1px solid rgba(0,255,65,0.1);
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .bento-cell:hover { border-color: rgba(0,255,65,0.4); background: rgba(0,255,65,0.04); }
+
+  .bento-cell.span-4 { grid-column: span 4; }
+  .bento-cell.span-2 { grid-column: span 2; }
+  .bento-cell.span-3 { grid-column: span 3; }
+  .bento-cell.span-6 { grid-column: span 6; }
+
+  .cell-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    color: var(--plasma);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cell-tag::before {
+    content: '';
+    width: 20px; height: 1px;
+    background: var(--plasma);
+  }
+  .cell-h { font-size: clamp(1.5rem, 4vw, 3rem); font-weight: 900; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 1rem; }
+  .cell-p { font-size: 0.95rem; line-height: 1.8; color: rgba(255,255,255,0.45); }
+  .cell-p strong { color: var(--acid); font-weight: 500; }
+
+  /* The terminal cell */
+  .terminal {
+    background: #000 !important;
+    border-color: rgba(0,255,65,0.3) !important;
+  }
+  .terminal-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(0,255,65,0.1);
+  }
+  .t-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .t-dot.r { background: #ff5f56; }
+  .t-dot.y { background: #ffbd2e; }
+  .t-dot.g { background: #27c93f; }
+  .term-line {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.9;
+    color: var(--acid);
+  }
+  .term-line .prompt { color: rgba(0,255,65,0.4); }
+  .term-line .cmd { color: #fff; }
+  .term-line .out { color: rgba(0,255,65,0.7); }
+  .term-line .err { color: var(--plasma); }
+  .term-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--acid);
+    vertical-align: -2px;
+    animation: blink 0.8s step-end infinite;
+  }
+
+  /* Big quote */
+  .big-quote {
+    font-size: clamp(2rem, 5vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #fff;
+    position: relative;
+  }
+  .big-quote .accent { color: var(--plasma); }
+  .big-quote .secondary { color: var(--volt); }
+
+  /* Noise overlay cell */
+  .noise-cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.4;
+  }
+
+  /* ===== INTERACTIVE GRID ===== */
+  #grid-section {
+    position: relative;
+    z-index: 10;
+    padding: 8rem 4rem;
+    text-align: center;
+  }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.5em;
+    color: rgba(0,255,65,0.5);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+  }
+  .section-title {
+    font-size: clamp(2.5rem, 8vw, 7rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    margin-bottom: 1rem;
+  }
+  .section-title .outline {
+    -webkit-text-stroke: 1px rgba(255,255,255,0.2);
+    color: transparent;
+  }
+  #pixel-grid {
+    display: grid;
+    grid-template-columns: repeat(40, 1fr);
+    gap: 2px;
+    max-width: 900px;
+    margin: 4rem auto;
+  }
+  .pixel {
+    aspect-ratio: 1;
+    background: rgba(0,255,65,0.06);
+    border-radius: 2px;
+    cursor: crosshair;
+    transition: background 0.1s, transform 0.1s;
+  }
+  .pixel:hover { background: var(--acid); transform: scale(1.4); box-shadow: 0 0 8px var(--acid); }
+  .pixel.lit { background: var(--plasma); box-shadow: 0 0 6px var(--plasma); }
+  .pixel.gold { background: var(--volt); box-shadow: 0 0 6px var(--volt); }
+
+  /* ===== HORIZONTAL SCROLL ===== */
+  #hscroll {
+    position: relative;
+    z-index: 10;
+    height: 500px;
+    overflow: hidden;
+  }
+  .hscroll-track {
+    display: flex;
+    gap: 2px;
+    height: 100%;
+    animation: hscroll-anim 25s linear infinite;
+    width: max-content;
+  }
+  @keyframes hscroll-anim {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .hscroll-track:hover { animation-play-state: paused; }
+  .hscroll-card {
+    width: 350px;
+    height: 100%;
+    flex-shrink: 0;
+    border: 1px solid rgba(0,255,65,0.1);
+    padding: 3rem;
+    background: rgba(0,0,5,0.95);
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+    transition: border-color 0.3s;
+  }
+  .hscroll-card:hover { border-color: var(--acid); }
+  .hscroll-card:hover .card-bg { opacity: 0.15; }
+  .card-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.4s;
+    background: radial-gradient(circle at 50% 50%, var(--acid), transparent 70%);
+  }
+  .card-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 5rem;
+    font-weight: 700;
+    line-height: 1;
+    -webkit-text-stroke: 1px rgba(0,255,65,0.2);
+    color: transparent;
+    margin-bottom: auto;
+  }
+  .hscroll-card-inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; margin-top: auto; }
+  .card-desc { font-size: 0.85rem; color: rgba(255,255,255,0.4); line-height: 1.7; }
+
+  /* ===== GLITCH GALLERY ===== */
+  #gallery {
+    position: relative;
+    z-index: 10;
+    padding: 8rem 4rem;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .gallery-item {
+    aspect-ratio: 4/3;
+    background: var(--void);
+    border: 1px solid rgba(0,255,65,0.1);
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .gallery-item canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .gallery-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,5,0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .gallery-item:hover .gallery-overlay { opacity: 1; }
+  .gallery-overlay-title { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.1em; }
+  .gallery-overlay-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--acid);
+    margin-top: 0.5rem;
+    text-transform: uppercase;
+  }
+
+  /* ===== MANIFESTO ===== */
+  #manifesto {
+    position: relative;
+    z-index: 10;
+    padding: 12rem 4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .manifesto-word {
+    display: inline-block;
+    font-size: clamp(2.5rem, 6vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin: 0.1em;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .manifesto-word.visible { opacity: 1; transform: translateY(0); }
+  .manifesto-word.c-acid { color: var(--acid); }
+  .manifesto-word.c-plasma { color: var(--plasma); }
+  .manifesto-word.c-volt { color: var(--volt); }
+  .manifesto-word.c-dim { color: rgba(255,255,255,0.15); }
+
+  /* ===== FORM ===== */
+  #contact {
+    position: relative;
+    z-index: 10;
+    padding: 8rem 4rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .form-row { margin-bottom: 1.5rem; }
+  .form-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: rgba(0,255,65,0.6);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .form-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(0,255,65,0.2);
+    padding: 0.75rem 0;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  .form-input:focus { border-color: var(--acid); }
+  .form-input::placeholder { color: rgba(255,255,255,0.15); }
+  textarea.form-input { resize: none; height: 100px; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    position: relative;
+    z-index: 10;
+    padding: 4rem;
+    border-top: 1px solid rgba(0,255,65,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-copy {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.2);
+    text-transform: uppercase;
+  }
+  .footer-sig {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: rgba(0,255,65,0.3);
+  }
+
+  /* ===== SCANLINES ===== */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  }
+
+  /* ===== REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ===== MOBILE ===== */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    #stats { padding: 4rem 1.5rem; }
+    #bento { padding: 1.5rem; grid-template-columns: 1fr; }
+    .bento-cell.span-4, .bento-cell.span-2, .bento-cell.span-3, .bento-cell.span-6 { grid-column: span 1; }
+    #grid-section { padding: 5rem 1.5rem; }
+    #pixel-grid { grid-template-columns: repeat(20, 1fr); }
+    #gallery { padding: 4rem 1.5rem; }
+    .gallery-grid { grid-template-columns: 1fr; }
+    #manifesto { padding: 6rem 1.5rem; }
+    #contact { padding: 4rem 1.5rem; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; padding: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+<canvas id="bg-canvas"></canvas>
+<div id="cursor"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">EXISTENCE<span>_</span>EXE</div>
+  <div class="nav-time" id="nav-clock">00:00:00.000</div>
+  <div class="nav-status"><div class="pulse-dot"></div>ALL SYSTEMS OVERLOADED</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <p class="hero-sub">// WELCOME TO THE SINGULARITY //</p>
+  <h1 class="glitch-title" data-text="REALITY IS JUST VERY SLOW FICTION">REALITY IS JUST<br>VERY SLOW FICTION</h1>
+  <p class="hero-desc">You've arrived at the intersection of <em>chaos theory</em> and <em>interior design</em>. This isn't a website. This is a <em>declaration of war against boring.</em></p>
+  <div class="cta-cluster">
+    <button class="btn-primary" onclick="triggerRave()">INITIATE COLLAPSE ⚡</button>
+    <button class="btn-ghost" onclick="document.getElementById('manifesto').scrollIntoView({behavior:'smooth'})">READ THE MANIFESTO</button>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    SCROLL INTO THE ABYSS
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-band">
+  <div class="marquee-inner">
+    ✦ YOU ARE MADE OF STAR DUST &nbsp;&nbsp;&nbsp; ✦ AND ALSO MOSTLY WATER &nbsp;&nbsp;&nbsp; ✦ WHICH IS WEIRD &nbsp;&nbsp;&nbsp; ✦ NOTHING IS REAL &nbsp;&nbsp;&nbsp; ✦ EVERYTHING IS FREQUENCIES &nbsp;&nbsp;&nbsp; ✦ TIME IS A FLAT CIRCLE &nbsp;&nbsp;&nbsp; ✦ BUT ALSO A SPIRAL &nbsp;&nbsp;&nbsp; ✦ DEPENDING ON YOUR PERSPECTIVE &nbsp;&nbsp;&nbsp; ✦ YOU ARE NOW BREATHING MANUALLY &nbsp;&nbsp;&nbsp; ✦ SORRY ABOUT THAT &nbsp;&nbsp;&nbsp; ✦ YOU ARE MADE OF STAR DUST &nbsp;&nbsp;&nbsp; ✦ AND ALSO MOSTLY WATER &nbsp;&nbsp;&nbsp; ✦ WHICH IS WEIRD &nbsp;&nbsp;&nbsp; ✦ NOTHING IS REAL &nbsp;&nbsp;&nbsp; ✦ EVERYTHING IS FREQUENCIES &nbsp;&nbsp;&nbsp; ✦ TIME IS A FLAT CIRCLE &nbsp;&nbsp;&nbsp; ✦ BUT ALSO A SPIRAL &nbsp;&nbsp;&nbsp; ✦ DEPENDING ON YOUR PERSPECTIVE &nbsp;&nbsp;&nbsp; ✦ YOU ARE NOW BREATHING MANUALLY &nbsp;&nbsp;&nbsp; ✦ SORRY ABOUT THAT &nbsp;&nbsp;&nbsp;
+  </div>
+</div>
+
+<!-- STATS -->
+<section id="stats" class="reveal">
+  <div class="stat-card">
+    <div class="stat-num" id="counter1">0</div>
+    <div class="stat-label">PARTICLES IN YOUR BODY</div>
+    <div class="stat-sub">↑ more than yesterday</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="counter2">0</div>
+    <div class="stat-label">THOUGHTS YOU'VE NEVER THOUGHT</div>
+    <div class="stat-sub">🤯 mind boggling</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="counter3">0</div>
+    <div class="stat-label">YEARS UNTIL SUN EXPLODES</div>
+    <div class="stat-sub">we're fine, probably</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num" id="counter4">0</div>
+    <div class="stat-label">DIMENSIONS WE IGNORE</div>
+    <div class="stat-sub">confirmed by vibes</div>
+  </div>
+</section>
+
+<!-- BENTO -->
+<section id="bento">
+  <!-- BIG STATEMENT -->
+  <div class="bento-cell span-4 noise-cell">
+    <div class="cell-tag">Core philosophy</div>
+    <div class="big-quote">The <span class="accent">matrix</span> had<br>a <span class="secondary">terrible</span> UX.</div>
+    <p class="cell-p" style="margin-top:1.5rem">We fixed it. Now everything glows. <strong>You're welcome.</strong></p>
+  </div>
+  <!-- TERMINAL -->
+  <div class="bento-cell span-2 terminal">
+    <div class="terminal-bar">
+      <div class="t-dot r"></div>
+      <div class="t-dot y"></div>
+      <div class="t-dot g"></div>
+    </div>
+    <div class="term-line"><span class="prompt">~/existence $ </span><span class="cmd">sudo rm -rf /boring</span></div>
+    <div class="term-line"><span class="out">Deleting... done.</span></div>
+    <div class="term-line"><span class="prompt">~/existence $ </span><span class="cmd">npm install meaning</span></div>
+    <div class="term-line"><span class="err">WARN: universe not found</span></div>
+    <div class="term-line"><span class="prompt">~/existence $ </span><span class="cmd">git push --force reality</span></div>
+    <div class="term-line"><span class="out">→ reality rewritten.</span></div>
+    <div class="term-line"><span class="prompt">~/existence $ </span><span class="term-cursor"></span></div>
+  </div>
+
+  <!-- SERVICES -->
+  <div class="bento-cell span-2">
+    <div class="cell-tag">What we do</div>
+    <div class="cell-h" style="font-size:1.8rem">We sell <span style="color:var(--acid)">vibes</span>.<br>Exclusively.</div>
+    <p class="cell-p" style="margin-top:1rem; font-size:0.8rem">Premium vibes. Artisanal chaos. Handcrafted existential dread served with oat milk.</p>
+  </div>
+  <!-- NUMBERS -->
+  <div class="bento-cell span-2" style="display:flex;flex-direction:column;gap:1.5rem">
+    <div>
+      <div style="font-size:3.5rem;font-weight:900;color:var(--plasma);line-height:1">∞</div>
+      <div class="stat-label">possibilities remaining</div>
+    </div>
+    <div>
+      <div style="font-size:3.5rem;font-weight:900;color:var(--volt);line-height:1">1</div>
+      <div class="stat-label">you that exists</div>
+    </div>
+  </div>
+  <!-- PHILOSOPHY -->
+  <div class="bento-cell span-2">
+    <div class="cell-tag">Manifesto snippet</div>
+    <p class="cell-p" style="font-size:1.05rem;line-height:2;color:rgba(255,255,255,0.7)">
+      "Normalcy is a <strong>setting</strong>, not a <strong>default</strong>. We chose to ship with the factory settings set to <strong style="color:var(--plasma)">MAXIMUM</strong>."
+    </p>
+  </div>
+
+  <!-- WIDE BAND -->
+  <div class="bento-cell span-6" style="padding:2rem 2.5rem;display:flex;align-items:center;justify-content:space-between;background:rgba(0,255,65,0.04);border-color:rgba(0,255,65,0.2)">
+    <div style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.3em;color:rgba(0,255,65,0.5);text-transform:uppercase">// CURRENTLY VIBING AT FREQUENCY:</div>
+    <div id="freq-display" style="font-family:'Space Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--acid)">432.000 Hz</div>
+    <div style="font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:0.3em;color:rgba(0,255,65,0.5);text-transform:uppercase">THE FREQUENCY OF THE UNIVERSE //</div>
+  </div>
+</section>
+
+<!-- HORIZONTAL SCROLL -->
+<section id="hscroll">
+  <div class="hscroll-track" id="htrack">
+    <!-- filled by JS -->
+  </div>
+</section>
+
+<!-- PIXEL GRID -->
+<section id="grid-section" class="reveal">
+  <p class="section-label">// Interactive Reality Fabric //</p>
+  <h2 class="section-title">TOUCH THE <span class="outline">VOID</span></h2>
+  <p style="color:rgba(255,255,255,0.3);font-size:0.9rem;margin-bottom:0">Hover over each pixel. You are literally touching data.</p>
+  <div id="pixel-grid"></div>
+  <button class="btn-primary" style="margin-top:1rem" onclick="clearPixels()">RESET REALITY</button>
+</section>
+
+<!-- GENERATIVE GALLERY -->
+<section id="gallery" class="reveal">
+  <div style="text-align:center;margin-bottom:4rem">
+    <p class="section-label">// Generative Art Systems //</p>
+    <h2 class="section-title">ALGORITHMIC<br><span class="outline">BEAUTY</span></h2>
+  </div>
+  <div class="gallery-grid" id="gallery-grid"></div>
+</section>
+
+<!-- MANIFESTO -->
+<section id="manifesto">
+  <p class="section-label">// The Grand Manifesto //</p>
+  <div id="manifesto-words"></div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="reveal">
+  <div style="text-align:center;margin-bottom:4rem">
+    <p class="section-label">// Signal Transmission //</p>
+    <h2 class="section-title" style="font-size:clamp(2rem,6vw,4rem)">SEND US<br>YOUR <span style="color:var(--plasma)">SIGNAL</span></h2>
+  </div>
+  <div class="form-row">
+    <label class="form-label">// YOUR DESIGNATION</label>
+    <input type="text" class="form-input" placeholder="Who are you (in this dimension)">
+  </div>
+  <div class="form-row">
+    <label class="form-label">// TRANSMISSION FREQUENCY</label>
+    <input type="text" class="form-input" placeholder="your@frequency.net">
+  </div>
+  <div class="form-row">
+    <label class="form-label">// MESSAGE PAYLOAD</label>
+    <textarea class="form-input" placeholder="Transmit your signal into the void..."></textarea>
+  </div>
+  <button class="btn-primary" style="width:100%;margin-top:1rem" onclick="sendSignal(this)">TRANSMIT INTO THE VOID ⚡</button>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-copy">© 2026 EXISTENCE.EXE — All realities reserved</div>
+  <div class="footer-sig">Made with 97.3% hubris & 2.7% sanity</div>
+</footer>
+
+<script>
+// ===== CURSOR =====
+const cursor = document.getElementById('cursor');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+document.querySelectorAll('button,a,.bento-cell,.pixel,.gallery-item,.hscroll-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>cursor.classList.add('grow'));
+  el.addEventListener('mouseleave',()=>cursor.classList.remove('grow'));
+});
+function animCursor(){
+  cx+=(mx-cx)*0.15;cy+=(my-cy)*0.15;
+  cursor.style.left=cx+'px';cursor.style.top=cy+'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+// ===== CLOCK =====
+function updateClock(){
+  const n=new Date();
+  document.getElementById('nav-clock').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+
+    String(n.getMinutes()).padStart(2,'0')+':'+
+    String(n.getSeconds()).padStart(2,'0')+'.'+
+    String(n.getMilliseconds()).padStart(3,'0');
+}
+setInterval(updateClock,50);
+
+// ===== FREQUENCY =====
+function updateFreq(){
+  const base=432;const drift=(Math.sin(Date.now()*0.0003)*0.03);
+  document.getElementById('freq-display').textContent=(base+drift).toFixed(3)+' Hz';
+}
+setInterval(updateFreq,100);
+
+// ===== BACKGROUND CANVAS =====
+const bgCanvas=document.getElementById('bg-canvas');
+const bgCtx=bgCanvas.getContext('2d');
+let W,H;
+function resizeBG(){W=bgCanvas.width=window.innerWidth;H=bgCanvas.height=window.innerHeight;}
+resizeBG();window.addEventListener('resize',resizeBG);
+
+const particles=[];
+for(let i=0;i<120;i++){
+  particles.push({
+    x:Math.random()*2000,y:Math.random()*2000,
+    vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,
+    r:Math.random()*1.5+0.3,
+    color:Math.random()>0.7?'#FF0080':Math.random()>0.5?'#FFE000':'#00FF41',
+    alpha:Math.random()*0.5+0.1
+  });
+}
+
+let mouseX=W/2,mouseY=H/2;
+document.addEventListener('mousemove',e=>{mouseX=e.clientX;mouseY=e.clientY;});
+
+function drawBG(){
+  bgCtx.clearRect(0,0,W,H);
+  const sy=window.scrollY;
+
+  // grid lines
+  bgCtx.strokeStyle='rgba(0,255,65,0.04)';
+  bgCtx.lineWidth=1;
+  for(let x=0;x<W;x+=60){
+    bgCtx.beginPath();bgCtx.moveTo(x,0);bgCtx.lineTo(x,H);bgCtx.stroke();
+  }
+  for(let y=0;y<H;y+=60){
+    bgCtx.beginPath();bgCtx.moveTo(0,y);bgCtx.lineTo(W,y);bgCtx.stroke();
+  }
+
+  // mouse repulsor glow
+  const gr=bgCtx.createRadialGradient(mouseX,mouseY,0,mouseX,mouseY,300);
+  gr.addColorStop(0,'rgba(0,255,65,0.04)');
+  gr.addColorStop(1,'transparent');
+  bgCtx.fillStyle=gr;
+  bgCtx.fillRect(0,0,W,H);
+
+  // particles
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=W;if(p.x>W)p.x=0;
+    if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+    bgCtx.beginPath();
+    bgCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    bgCtx.fillStyle=p.color;
+    bgCtx.globalAlpha=p.alpha;
+    bgCtx.fill();
+    bgCtx.globalAlpha=1;
+  });
+
+  // connection lines
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x;
+      const dy=particles[i].y-particles[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<120){
+        bgCtx.beginPath();
+        bgCtx.moveTo(particles[i].x,particles[i].y);
+        bgCtx.lineTo(particles[j].x,particles[j].y);
+        bgCtx.strokeStyle=`rgba(0,255,65,${(1-dist/120)*0.08})`;
+        bgCtx.lineWidth=0.5;
+        bgCtx.stroke();
+      }
+    }
+  }
+
+  requestAnimationFrame(drawBG);
+}
+drawBG();
+
+// ===== COUNTERS =====
+function animateCounter(el, target, suffix='', duration=2000){
+  let start=null;
+  const step=(ts)=>{
+    if(!start)start=ts;
+    const p=Math.min((ts-start)/duration,1);
+    const ease=1-Math.pow(1-p,4);
+    el.textContent=Math.floor(ease*target).toLocaleString()+suffix;
+    if(p<1)requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const statsObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      animateCounter(document.getElementById('counter1'),7000000000000000000,'');
+      animateCounter(document.getElementById('counter2'),99999999,'');
+      animateCounter(document.getElementById('counter3'),4600000000,'');
+      animateCounter(document.getElementById('counter4'),7,'');
+      statsObs.disconnect();
+    }
+  });
+},{threshold:0.3});
+statsObs.observe(document.getElementById('stats'));
+
+// ===== REVEAL OBSERVER =====
+const revealObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');}});
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+
+// ===== HORIZONTAL SCROLL CARDS =====
+const cards=[
+  {num:'01',title:'Controlled Chaos',desc:'Systems designed to break beautifully. Like jazz, but louder.'},
+  {num:'02',title:'Radical Presence',desc:'Stop doomscrolling. Start here. This is the scroll that matters.'},
+  {num:'03',title:'Anti-Patterns',desc:'Design rules are suggestions. We read the suggestions. Then we ignored them.'},
+  {num:'04',title:'Sentient Interfaces',desc:'Our UI is aware of you. Slightly. In a good way. Mostly.'},
+  {num:'05',title:'Temporal Artifacts',desc:'Websites from the future, built in the present, nostalgia for never.'},
+  {num:'06',title:'Maximum Vibrancy',desc:'Colors cranked to 11. The 12th dial is labeled "INSANE" and it\'s our default.'},
+  {num:'07',title:'Pure Signal',desc:'No noise. Only the signal. The signal is, itself, the noise.'},
+  {num:'08',title:'Recursive Beauty',desc:'Beauty that references itself. Like a mirror in a mirror in a manifesto.'},
+];
+const trackHTML=[...cards,...cards].map(c=>`
+  <div class="hscroll-card">
+    <div class="card-bg"></div>
+    <div class="hscroll-card-inner">
+      <div class="card-num">${c.num}</div>
+      <div class="card-title">${c.title}</div>
+      <div class="card-desc">${c.desc}</div>
+    </div>
+  </div>
+`).join('');
+document.getElementById('htrack').innerHTML=trackHTML;
+
+// ===== PIXEL GRID =====
+const pg=document.getElementById('pixel-grid');
+const colors=['lit','gold'];
+for(let i=0;i<40*20;i++){
+  const px=document.createElement('div');
+  px.className='pixel';
+  px.addEventListener('mouseover',()=>px.classList.add(colors[Math.floor(Math.random()*colors.length)]));
+  pg.appendChild(px);
+}
+function clearPixels(){
+  document.querySelectorAll('.pixel').forEach(p=>{p.classList.remove('lit','gold');});
+}
+
+// ===== GENERATIVE ART GALLERY =====
+const artItems=[
+  {title:'Neural Bloom',tag:'GAN SIMULATION',fn:drawNeuralBloom},
+  {title:'Plasma Fields',tag:'REACTION DIFFUSION',fn:drawPlasma},
+  {title:'Fractal Roots',tag:'L-SYSTEM',fn:drawFractal},
+  {title:'Waveform Collapse',tag:'CELLULAR AUTOMATA',fn:drawWave},
+  {title:'Void Geometry',tag:'PARAMETRIC FORM',fn:drawVoid},
+  {title:'Signal Noise',tag:'PERLIN FIELD',fn:drawNoise},
+];
+
+const gg=document.getElementById('gallery-grid');
+artItems.forEach(item=>{
+  const div=document.createElement('div');
+  div.className='gallery-item';
+  const canvas=document.createElement('canvas');
+  canvas.width=600;canvas.height=450;
+  const ov=document.createElement('div');
+  ov.className='gallery-overlay';
+  ov.innerHTML=`<div class="gallery-overlay-title">${item.title}</div><div class="gallery-overlay-tag">${item.tag}</div>`;
+  div.appendChild(canvas);div.appendChild(ov);
+  gg.appendChild(div);
+  item.fn(canvas);
+});
+
+function drawNeuralBloom(c){
+  const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<200;i++){
+    const x=Math.random()*c.width,y=Math.random()*c.height;
+    const r=Math.random()*80+10;
+    const gr=ctx.createRadialGradient(x,y,0,x,y,r);
+    const h=Math.random()*60+300;
+    gr.addColorStop(0,`hsla(${h},100%,60%,0.3)`);
+    gr.addColorStop(1,'transparent');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  for(let i=0;i<60;i++){
+    ctx.strokeStyle=`rgba(0,255,65,${Math.random()*0.3+0.05})`;
+    ctx.lineWidth=Math.random()*2;
+    ctx.beginPath();
+    const x1=Math.random()*c.width,y1=Math.random()*c.height;
+    const x2=Math.random()*c.width,y2=Math.random()*c.height;
+    ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+}
+
+function drawPlasma(c){
+  const ctx=c.getContext('2d');
+  const img=ctx.createImageData(c.width,c.height);
+  for(let y=0;y<c.height;y++){
+    for(let x=0;x<c.width;x++){
+      const v=Math.sin(x/30)+Math.sin(y/20)+Math.sin((x+y)/40)+Math.sin(Math.sqrt(x*x+y*y)/25);
+      const n=(v+4)/8;
+      const i=(y*c.width+x)*4;
+      img.data[i]=Math.floor(n*255*0.2);
+      img.data[i+1]=Math.floor(Math.sin(n*Math.PI)*255*0.9);
+      img.data[i+2]=Math.floor(n*100+100);
+      img.data[i+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function drawFractal(c){
+  const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+  function branch(x,y,len,angle,depth){
+    if(depth===0||len<2)return;
+    const x2=x+Math.cos(angle)*len,y2=y+Math.sin(angle)*len;
+    ctx.strokeStyle=`hsl(${depth*25+120},80%,${30+depth*5}%)`;
+    ctx.lineWidth=depth*0.4;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+    branch(x2,y2,len*0.72,angle-0.4,depth-1);
+    branch(x2,y2,len*0.72,angle+0.3,depth-1);
+    branch(x2,y2,len*0.5,angle-0.8,depth-1);
+  }
+  branch(c.width/2,c.height,120,-Math.PI/2,12);
+}
+
+function drawWave(c){
+  const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+  const rows=80,cols=120;
+  for(let r=0;r<rows;r++){
+    for(let col=0;col<cols;col++){
+      const x=(col/cols)*c.width,y=(r/rows)*c.height;
+      const v=Math.sin(col*0.3+r*0.2)*Math.cos(r*0.15)*10;
+      const bright=Math.abs(v)/10;
+      ctx.fillStyle=bright>0.5?`rgba(255,0,128,${bright*0.7})`:`rgba(0,255,65,${bright*0.5})`;
+      ctx.fillRect(x,y+v,c.width/cols-1,c.height/rows-1);
+    }
+  }
+}
+
+function drawVoid(c){
+  const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+  const cx2=c.width/2,cy2=c.height/2;
+  for(let i=0;i<80;i++){
+    const a=(i/80)*Math.PI*2;
+    const r=50+i*2.5;
+    const x=cx2+Math.cos(a*7)*r;
+    const y=cy2+Math.sin(a*5)*r;
+    ctx.strokeStyle=`hsl(${i*4+240},80%,60%)`;
+    ctx.lineWidth=0.5;
+    if(i===0)ctx.beginPath(),ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  for(let i=0;i<200;i++){
+    const a=(i/200)*Math.PI*24;
+    const r=i*1.8;
+    const x=cx2+Math.cos(a)*r;
+    const y=cy2+Math.sin(a)*r;
+    ctx.fillStyle=`hsl(${i*2},90%,65%)`;
+    ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();
+  }
+}
+
+function drawNoise(c){
+  const ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<c.height;y+=4){
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    for(let x=0;x<c.width;x+=4){
+      const n=Math.sin(x*0.02)*Math.cos(y*0.02)*Math.sin((x-y)*0.01)*30;
+      ctx.lineTo(x,y+n);
+    }
+    ctx.strokeStyle=`rgba(0,255,65,0.15)`;
+    ctx.lineWidth=1;ctx.stroke();
+  }
+  for(let x=0;x<c.width;x+=4){
+    ctx.beginPath();ctx.moveTo(x,0);
+    for(let y=0;y<c.height;y+=4){
+      const n=Math.sin(x*0.015)*Math.cos(y*0.025)*20;
+      ctx.lineTo(x+n,y);
+    }
+    ctx.strokeStyle=`rgba(255,0,128,0.1)`;
+    ctx.lineWidth=0.5;ctx.stroke();
+  }
+}
+
+// ===== MANIFESTO =====
+const words=[
+  {w:'THE',c:'c-dim'},{w:'WORLD',c:'c-acid'},{w:'WAS',c:'c-dim'},
+  {w:'DESIGNED',c:''},{w:'BY',c:'c-dim'},{w:'BORING',c:'c-plasma'},
+  {w:'PEOPLE',c:''},{w:'FOR',c:'c-dim'},{w:'BORING',c:'c-plasma'},
+  {w:'PEOPLE.',c:''},{w:'WE',c:'c-acid'},{w:'REFUSE.',c:'c-volt'},
+  {w:'EVERY',c:'c-dim'},{w:'PIXEL',c:'c-acid'},{w:'IS',c:'c-dim'},
+  {w:'A',c:''},{w:'CHOICE.',c:'c-plasma'},{w:'MAKE',c:''},
+  {w:'IT',c:'c-dim'},{w:'SCREAM.',c:'c-volt'},
+];
+const mw=document.getElementById('manifesto-words');
+words.forEach(({w,c})=>{
+  const span=document.createElement('span');
+  span.className='manifesto-word '+c;
+  span.textContent=w+' ';
+  mw.appendChild(span);
+});
+
+const manifestoObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const spans=mw.querySelectorAll('.manifesto-word');
+      spans.forEach((s,i)=>setTimeout(()=>s.classList.add('visible'),i*80));
+      manifestoObs.disconnect();
+    }
+  });
+},{threshold:0.2});
+manifestoObs.observe(mw);
+
+// ===== RAVE MODE =====
+let raving=false,raveInterval=null;
+function triggerRave(){
+  if(raving)return;
+  raving=true;
+  let t=0;
+  raveInterval=setInterval(()=>{
+    t++;
+    document.body.style.filter=`hue-rotate(${t*15}deg)`;
+    if(t>24){clearInterval(raveInterval);document.body.style.filter='';raving=false;}
+  },80);
+}
+
+// ===== SEND SIGNAL =====
+function sendSignal(btn){
+  btn.textContent='✓ SIGNAL RECEIVED. WE HEARD YOU.';
+  btn.style.background='var(--plasma)';
+  setTimeout(()=>{
+    btn.textContent='TRANSMIT INTO THE VOID ⚡';
+    btn.style.background='';
+  },3000);
+}
+
+// ===== KONAMI CODE Easter egg =====
+const konami=[38,38,40,40,37,39,37,39,66,65];let ki=0;
+document.addEventListener('keydown',e=>{
+  if(e.keyCode===konami[ki]){ki++;if(ki===konami.length){ki=0;triggerRave();alert('🎉 KONAMI CODE ACTIVATED. REALITY DESTABILIZED.');}}
+  else ki=0;
+});
+</script>
+</body>
+</html>
